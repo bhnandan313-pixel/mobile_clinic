@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rural Healthcare Reachability & Outpost Planner</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="dashboard-grid">
+        <!-- Sidebar Controls -->
+        <aside class="panel control-panel">
+            <div class="brand">
+                <span class="pulse-dot"></span>
+                <h2>CLINIC_OPS // PS-4B</h2>
+            </div>
+            
+            <div class="control-group">
+                <label for="timeLimit">Travel-Time Limit</label>
+                <div class="segmented-control">
+                    <input type="radio" id="time30" name="timeLimit" value="30">
+                    <label for="time30">30m</label>
+                    <input type="radio" id="time60" name="timeLimit" value="60" checked>
+                    <label for="time60">60m</label>
+                    <input type="radio" id="time90" name="timeLimit" value="90">
+                    <label for="time90">90m</label>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="label-row">
+                    <label for="vanCount">Fleet Size (Vans)</label>
+                    <span id="vanCountVal" class="mono-badge">3</span>
+                </div>
+                <input type="range" id="vanCount" min="1" max="5" value="3" class="slider">
+            </div>
+
+            <div class="control-group">
+                <div class="label-row">
+                    <label for="stopsPerVan">Stops / Van (Days)</label>
+                    <span id="stopsPerVanVal" class="mono-badge">5</span>
+                </div>
+                <input type="range" id="stopsPerVan" min="3" max="6" value="5" class="slider">
+            </div>
+
+            <div class="control-group">
+                <label>Transit Constraint</label>
+                <div class="locked-field">
+                    <span>25 km/h (1.4× Terrain Penalty)</span>
+                </div>
+            </div>
+
+            <div class="action-stack">
+                <button id="deployBtn" class="btn btn-primary">
+                    <span class="btn-text">DEPLOY CLINICS</span>
+                    <span class="spinner hidden"></span>
+                </button>
+                <button id="savePlanBtn" class="btn btn-secondary" disabled>
+                    SAVE CONFIGURATION
+                </button>
+            </div>
+            <div id="statusLog" class="status-log">> System idle. Awaiting configuration.</div>
+        </aside>
+
+        <!-- Main Display Canvas -->
+        <main class="viewport">
+            <!-- Top Impact HUD -->
+            <header class="hud-bar">
+                <div class="kpi-card">
+                    <span class="kpi-label">HOSPITAL BASELINE</span>
+                    <span class="kpi-value">29.0%</span>
+                    <span class="kpi-sub">Continuous Facility Access</span>
+                </div>
+                <div class="kpi-card highlight">
+                    <span class="kpi-label">EPISODIC REACH</span>
+                    <span id="kpiCoverage" class="kpi-value">--%</span>
+                    <span class="kpi-sub">Weekly Clinic Coverage</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">POPULATION SERVED</span>
+                    <span id="kpiPopulation" class="kpi-value">--</span>
+                    <span class="kpi-sub">Newly Reached Individuals</span>
+                </div>
+            </header>
+
+            <!-- Map View -->
+            <div id="map" class="map-container"></div>
+
+            <!-- Bottom Analytics Drawer -->
+            <section class="panel analytics-drawer">
+                <div class="drawer-tabs">
+                    <button class="tab-btn active" data-target="schedulePanel">Weekly Routing Matrix</button>
+                    <button class="tab-btn" data-target="chartPanel">Coverage Curve</button>
+                </div>
+                <div id="schedulePanel" class="tab-content active">
+                    <table class="schedule-table" id="scheduleTable">
+                        <thead>
+                            <tr>
+                                <th>Van ID</th>
+                                <th>Mon</th>
+                                <th>Tue</th>
+                                <th>Wed</th>
+                                <th>Thu</th>
+                                <th>Fri</th>
+                                <th>Sat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7" class="placeholder">Run simulation to compile routing schedule.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="chartPanel" class="tab-content">
+                    <div class="chart-wrapper">
+                        <canvas id="coverageChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {% if google_maps_api_key %}
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>
+    <script src="https://unpkg.com/leaflet.gridlayer.googlemutant@latest/dist/Leaflet.GoogleMutant.js"></script>
+    {% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
