@@ -2,8 +2,12 @@
  * Network layer for optimization and persistence endpoints.
  */
 const API = {
+    getBaseUrl() {
+        return (window.API_BASE_URL || '').replace(/\/$/, '');
+    },
+
     async optimize(params) {
-        const response = await fetch('/api/optimize', {
+        const response = await fetch(`${this.getBaseUrl()}/api/optimize`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -20,7 +24,7 @@ const API = {
     },
 
     async savePlan(simulationPayload) {
-        const response = await fetch('/api/save_plan', {
+        const response = await fetch(`${this.getBaseUrl()}/api/save_plan`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -34,5 +38,22 @@ const API = {
         }
 
         return await response.json();
+    },
+
+    async predictAccessibility(features) {
+        const response = await fetch(`${this.getBaseUrl()}/api/predict-accessibility`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(features)
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        return data;
     }
 };

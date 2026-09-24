@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite databases
+instance/
+*.db
+*.sqlite
+
+# Large Datasets & Machine Learning Artifacts
+# Note: .pkl models are large binary files (60MB+) and should not be stored in standard Git history.
+# Use Git LFS or external cloud storage (S3/GCS bucket or MLflow / Hugging Face model registry).
+*.pkl
+backend/model/*.pkl
+*.xlsx
+
+# Environment variables & local secrets
+.env
+.venv/
+env/
+venv/
+ENV/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

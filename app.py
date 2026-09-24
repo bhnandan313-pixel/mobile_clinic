@@ -24,11 +24,74 @@ with app.app_context():
     else:
         print("System Boot Warning: No villages found in the database.")
 
+from core.ml_service import MLService
+
+# Initialize and cache ML Model in RAM at server boot
+ml_service = None
+try:
+    ml_service = MLService.get_instance()
+except Exception as e:
+    print(f"ML Service Warning: Could not preload model on boot: {e}")
+
 GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', 'AIzaSyAlQc7ytwM4EkUeDcwTwssaPORdWyokqlQ')
+API_BASE_URL = os.environ.get('API_BASE_URL', '')
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+    return response
 
 @app.route('/')
 def index():
-    return render_template('index.html', google_maps_api_key=GOOGLE_MAPS_API_KEY)
+    return render_template('index.html', google_maps_api_key=GOOGLE_MAPS_API_KEY, api_base_url=API_BASE_URL)
+
+@app.route('/api/predict-accessibility', methods=['POST'])
+def predict_accessibility():
+    global ml_service
+    if ml_service is None or not ml_service.is_loaded():
+        try:
+            ml_service = MLService.get_instance()
+        except Exception as e:
+            return jsonify({"error": f"ML model service unavailable: {str(e)}"}), 503
+
+    if not request.is_json:
+        return jsonify({"error": "Request body must be JSON"}), 400
+
+    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request payload must be a JSON object"}), 400
+
+    required_fields = ['distance_to_hospital', 'travel_time', 'doctors', 'beds']
+    parsed_values = {}
+
+    for field in required_fields:
+        if field not in data or data[field] is None:
+            return jsonify({"error": f"Missing required input feature: '{field}'"}), 400
+        
+        val = data[field]
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            try:
+                val = float(val)
+            except (ValueError, TypeError):
+                return jsonify({"error": f"Field '{field}' must be a numeric value, received: {type(data[field]).__name__}"}), 400
+        
+        if val < 0:
+            return jsonify({"error": f"Field '{field}' cannot be negative, received: {val}"}), 400
+        
+        parsed_values[field] = float(val)
+
+    try:
+        result = ml_service.predict(
+            distance_to_hospital=parsed_values['distance_to_hospital'],
+            travel_time=parsed_values['travel_time'],
+            doctors=parsed_values['doctors'],
+            beds=parsed_values['beds']
+        )
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": f"Model inference error: {str(e)}"}), 500
 
 @app.route('/api/optimize', methods=['POST'])
 def optimize():

@@ -101,6 +101,7 @@
                 <div class="drawer-tabs">
                     <button class="tab-btn active" data-target="schedulePanel">Weekly Routing Matrix</button>
                     <button class="tab-btn" data-target="chartPanel">Coverage Curve</button>
+                    <button class="tab-btn" data-target="predictorPanel">AI Accessibility Predictor</button>
                 </div>
                 <div id="schedulePanel" class="tab-content active">
                     <table class="schedule-table" id="scheduleTable">
@@ -125,11 +126,60 @@
                         <canvas id="coverageChart"></canvas>
                     </div>
                 </div>
+                <div id="predictorPanel" class="tab-content">
+                    <div class="predictor-container">
+                        <form id="predictorForm" class="predictor-form">
+                            <div class="pred-field">
+                                <label for="predDistance">Hospital Dist (km)</label>
+                                <input type="number" id="predDistance" step="0.1" min="0" value="25.5" required class="pred-input">
+                            </div>
+                            <div class="pred-field">
+                                <label for="predTravelTime">Avg Travel (min)</label>
+                                <input type="number" id="predTravelTime" step="1" min="0" value="120" required class="pred-input">
+                            </div>
+                            <div class="pred-field">
+                                <label for="predDoctors">Doctors Count</label>
+                                <input type="number" id="predDoctors" step="1" min="0" value="2" required class="pred-input">
+                            </div>
+                            <div class="pred-field">
+                                <label for="predBeds">Beds Available</label>
+                                <input type="number" id="predBeds" step="1" min="0" value="10" required class="pred-input">
+                            </div>
+                            <div class="pred-actions">
+                                <button type="submit" id="predictBtn" class="btn btn-primary pred-btn">
+                                    <span class="pred-btn-text">EVALUATE ACCESSIBILITY</span>
+                                    <span class="pred-spinner hidden"></span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div id="predictorResultCard" class="pred-result-card hidden">
+                            <div class="pred-result-header">
+                                <span class="pred-result-label">ML PREDICTION MODEL (RandomForest)</span>
+                                <span id="predCategoryBadge" class="pred-badge">--</span>
+                            </div>
+                            <div class="pred-result-body">
+                                <div class="pred-metric">
+                                    <span class="pred-score-label">Accessibility Score</span>
+                                    <span id="predScoreValue" class="pred-score-value">--</span>
+                                </div>
+                                <div class="pred-metric">
+                                    <span class="pred-score-label">Risk Category</span>
+                                    <span id="predCategoryValue" class="pred-category-value">--</span>
+                                </div>
+                            </div>
+                            <div id="predErrorMsg" class="pred-error hidden"></div>
+                        </div>
+                    </div>
+                </div>
             </section>
         </main>
     </div>
 
-    <!-- Scripts -->
+    <!-- Configuration & Scripts -->
+    <script>
+        window.API_BASE_URL = "{{ api_base_url or '' }}";
+    </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     {% if google_maps_api_key %}
     <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>

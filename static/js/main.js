@@ -129,4 +129,70 @@ document.addEventListener('DOMContentLoaded', () => {
             scheduleTableBody.appendChild(row);
         });
     }
+
+    // 7. ML Accessibility Predictor Pipeline
+    const predictorForm = document.getElementById('predictorForm');
+    const predictBtn = document.getElementById('predictBtn');
+    const predResultCard = document.getElementById('predictorResultCard');
+    const predScoreValue = document.getElementById('predScoreValue');
+    const predCategoryValue = document.getElementById('predCategoryValue');
+    const predCategoryBadge = document.getElementById('predCategoryBadge');
+    const predErrorMsg = document.getElementById('predErrorMsg');
+
+    if (predictorForm) {
+        predictorForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const dist = parseFloat(document.getElementById('predDistance').value);
+            const time = parseFloat(document.getElementById('predTravelTime').value);
+            const docs = parseFloat(document.getElementById('predDoctors').value);
+            const beds = parseFloat(document.getElementById('predBeds').value);
+
+            // Client-side quick check
+            if (isNaN(dist) || isNaN(time) || isNaN(docs) || isNaN(beds)) {
+                showPredictorError('All fields must be valid numeric values.');
+                return;
+            }
+            if (dist < 0 || time < 0 || docs < 0 || beds < 0) {
+                showPredictorError('Input values cannot be negative.');
+                return;
+            }
+
+            predictBtn.disabled = true;
+            predictBtn.querySelector('.pred-btn-text').innerText = 'EVALUATING...';
+            predErrorMsg.classList.add('hidden');
+
+            try {
+                const res = await API.predictAccessibility({
+                    distance_to_hospital: dist,
+                    travel_time: time,
+                    doctors: docs,
+                    beds: beds
+                });
+
+                predScoreValue.innerText = res.accessibility_score;
+                predCategoryValue.innerText = res.category;
+                predCategoryBadge.innerText = res.category;
+
+                // Color code category
+                predCategoryBadge.className = 'pred-badge';
+                const catLower = res.category.toLowerCase().replace(/\s+/g, '-');
+                predCategoryBadge.classList.add(`badge-${catLower}`);
+
+                predResultCard.classList.remove('hidden');
+                predErrorMsg.classList.add('hidden');
+            } catch (err) {
+                showPredictorError(`Inference Failed: ${err.message}`);
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.querySelector('.pred-btn-text').innerText = 'EVALUATE ACCESSIBILITY';
+            }
+        });
+    }
+
+    function showPredictorError(msg) {
+        predErrorMsg.innerText = msg;
+        predErrorMsg.classList.remove('hidden');
+        predResultCard.classList.remove('hidden');
+    }
 });
