@@ -2,28 +2,25 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.log
 
-# SQLite databases
-instance/
-*.db
-*.sqlite
+# Node dependencies
+node_modules/
+frontend/node_modules/
 
-# Large Datasets & Machine Learning Artifacts
-# Note: .pkl models are large binary files (60MB+) and should not be stored in standard Git history.
-# Use Git LFS or external cloud storage (S3/GCS bucket or MLflow / Hugging Face model registry).
-*.pkl
-backend/model/*.pkl
-*.xlsx
-
-# Environment variables & local secrets
+# Local Environment Variables & Secrets
 .env
 .venv/
 env/
 venv/
 ENV/
 
-# IDE & OS files
+# OS and Editor temp files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Ensure essential SQLite DB and trained ML model are included for cloud deployment
+!instance/clinic_planner.db
+!backend/model/healthcare_accessibility_model.pkl

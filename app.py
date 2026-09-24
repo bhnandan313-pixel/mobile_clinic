@@ -33,7 +33,7 @@ try:
 except Exception as e:
     print(f"ML Service Warning: Could not preload model on boot: {e}")
 
-GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', 'AIzaSyAlQc7ytwM4EkUeDcwTwssaPORdWyokqlQ')
+GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', 'AIzaSyD1djJYAr0W19FrcT5fTrorG2K4oghGUNw')
 API_BASE_URL = os.environ.get('API_BASE_URL', '')
 
 @app.after_request
@@ -43,9 +43,22 @@ def add_cors_headers(response):
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
     return response
 
+from flask import send_from_directory
+
+REACT_DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontend', 'dist')
+
 @app.route('/')
 def index():
+    if os.path.exists(os.path.join(REACT_DIST_DIR, 'index.html')):
+        return send_from_directory(REACT_DIST_DIR, 'index.html')
     return render_template('index.html', google_maps_api_key=GOOGLE_MAPS_API_KEY, api_base_url=API_BASE_URL)
+
+@app.route('/assets/<path:filename>')
+def serve_react_assets(filename):
+    assets_dir = os.path.join(REACT_DIST_DIR, 'assets')
+    if os.path.exists(os.path.join(assets_dir, filename)):
+        return send_from_directory(assets_dir, filename)
+    return jsonify({"error": "Asset not found"}), 404
 
 @app.route('/api/predict-accessibility', methods=['POST'])
 def predict_accessibility():

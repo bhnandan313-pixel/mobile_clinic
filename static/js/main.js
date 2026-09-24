@@ -66,8 +66,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const reachRadiusKm = (timeLimit / 60) * 25 / 1.4;
 
             // Render Map & Charts
-            MapManager.renderSimulation(data.routes, reachRadiusKm);
-            ChartManager.renderCurve(vanCount, data.impact.coverage_percentage);
+          
+await MapManager.renderSimulation(data.routes, reachRadiusKm);
+ChartManager.renderCurve(vanCount, data.impact.coverage_percentage);
 
             // Populate Weekly Schedule Table
             renderScheduleTable(data.routes);
