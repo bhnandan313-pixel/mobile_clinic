@@ -4,7 +4,7 @@
 const MapManager = {
     map: null,
     routeLayerGroup: null,
-    vanPalette: ['#00f0ff', '#ff007f', '#00ff66', '#ffe600', '#a855f7'],
+    vanPalette: ['#0284c7', '#0d9488', '#d97706', '#7c3aed', '#e11d48'],
 
     init() {
         this.map = L.map('map', {

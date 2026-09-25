@@ -16,6 +16,7 @@ export default function App() {
   const [timeLimit, setTimeLimit] = useState(60);
   const [vanCount, setVanCount] = useState(3);
   const [stopsPerVan, setStopsPerVan] = useState(5);
+  const [targetPopulation, setTargetPopulation] = useState('');
 
   // Simulation output state
   const [simulationData, setSimulationData] = useState(null);
@@ -26,28 +27,37 @@ export default function App() {
   const [savedPlanId, setSavedPlanId] = useState(null);
 
   const triggerConfetti = () => {
+    // Subtle, elegant executive pulse (professional slate & muted medical cyan)
     confetti({
-      particleCount: 50,
-      spread: 60,
-      origin: { y: 0.8 },
-      colors: ['#00f2fe', '#10b981', '#f59e0b', '#f43f5e']
+      particleCount: 25,
+      spread: 45,
+      origin: { y: 0.85 },
+      colors: ['#0284c7', '#0d9488', '#38bdf8', '#e2e8f0'],
+      ticks: 120,
+      gravity: 1.2,
+      scalar: 0.7
     });
   };
 
   const handleDeploy = async () => {
     setIsOptimizing(true);
-    setStatusLog('> Initializing K-Means clustering and Manhattan VRP over 12,000 villages on RAM...');
+    const popGoalMsg = targetPopulation ? ` with quota goal of ${Number(targetPopulation).toLocaleString()} people` : '';
+    setStatusLog(`> Initializing K-Means clustering and Manhattan VRP over 12,000 villages on RAM${popGoalMsg}...`);
 
     try {
       const data = await optimizeClinics({
         time_limit: timeLimit,
         van_count: vanCount,
         stops_per_van: stopsPerVan,
+        target_population: targetPopulation || null,
       });
 
       setSimulationData(data);
+      const quotaMsg = data.impact.target_population 
+        ? ` (Target: ${data.impact.target_population.toLocaleString()} | Met: ${data.impact.target_met ? 'YES' : 'MAX FLEET CAPACITY'})`
+        : '';
       setStatusLog(
-        `> Optimization complete. Episodic Coverage: ${data.impact.coverage_percentage}%. Population: ${data.impact.newly_covered_population.toLocaleString()} individuals.`
+        `> Optimization complete. Episodic Coverage: ${data.impact.coverage_percentage}%. Population: ${data.impact.newly_covered_population.toLocaleString()} individuals.${quotaMsg}`
       );
       triggerConfetti();
     } catch (err) {
@@ -105,6 +115,8 @@ export default function App() {
               setVanCount={setVanCount}
               stopsPerVan={stopsPerVan}
               setStopsPerVan={setStopsPerVan}
+              targetPopulation={targetPopulation}
+              setTargetPopulation={setTargetPopulation}
               onDeploy={handleDeploy}
               onSavePlan={handleSavePlan}
               isOptimizing={isOptimizing}
@@ -117,7 +129,7 @@ export default function App() {
             <div className="map-section">
               <ImpactHUD
                 impact={simulationData?.impact}
-                vanCount={vanCount}
+                vanCount={simulationData?.routes?.length || vanCount}
                 stopsPerVan={stopsPerVan}
               />
               <MapComponent

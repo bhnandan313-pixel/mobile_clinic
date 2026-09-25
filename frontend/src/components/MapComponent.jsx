@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Eye, Layers, Maximize2 } from 'lucide-react';
 
-const VAN_COLORS = ['#00f2fe', '#f43f5e', '#10b981', '#f59e0b', '#a855f7'];
+// Professional Executive Fleet Palette: Medical Cobalt, Emerald Teal, Deep Amber, Royal Violet, Dark Coral
+const VAN_COLORS = ['#0284c7', '#0d9488', '#d97706', '#7c3aed', '#e11d48'];
 
 export default function MapComponent({ routes, reachRadiusKm, activeVanFilter, setActiveVanFilter }) {
   const mapContainerRef = useRef(null);
@@ -73,7 +74,7 @@ export default function MapComponent({ routes, reachRadiusKm, activeVanFilter, s
           return;
         }
 
-        const color = VAN_COLORS[idx % VAN_COLORS.length];
+        const color = VAN_COLORS[(van.van_id - 1) % VAN_COLORS.length];
         const rawLatLngs = [];
 
         // 1. Draw stop markers and coverage circles
@@ -103,35 +104,50 @@ export default function MapComponent({ routes, reachRadiusKm, activeVanFilter, s
 
           const stopName = stop.name || `Village #${stop.id}`;
           const popupContent = `
-            <div style="font-family: 'Inter', sans-serif; padding: 4px;">
-              <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color};"></span>
-                <strong style="color:${color}; font-size:12px; font-family:'Space Grotesk';">VAN ${van.van_id} &bull; STOP ${seq + 1}</strong>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 190px; padding: 2px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color}; box-shadow: 0 0 6px ${color}80;"></span>
+                  <span style="color:#f8fafc; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;">Van ${van.van_id}</span>
+                </div>
+                <span style="font-size:10px; color:#94a3b8; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px; font-weight:600;">Stop ${seq + 1}</span>
               </div>
-              <div style="font-size:13px; font-weight:600; color:#fff; margin-bottom:4px;">${stopName}</div>
-              <div style="font-size:11px; color:#94a3b8; font-family:'JetBrains Mono';">
-                Coord: ${stop.lat.toFixed(4)}, ${stop.lon.toFixed(4)}<br/>
-                Coverage Radius: ${(reachRadiusKm || 17.86).toFixed(1)} km
+              <div style="font-size:14px; font-weight:600; color:#ffffff; margin-bottom:6px; letter-spacing:-0.2px;">${stopName}</div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:6px; padding:6px 8px; font-size:11px; color:#94a3b8; line-height:1.5;">
+                <div style="display:flex; justify-content:space-between;">
+                  <span>Coordinates:</span>
+                  <span style="color:#e2e8f0; font-family:monospace;">${stop.lat.toFixed(4)}, ${stop.lon.toFixed(4)}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-top:2px;">
+                  <span>Service Radius:</span>
+                  <span style="color:${color}; font-weight:600;">${(reachRadiusKm || 17.86).toFixed(1)} km</span>
+                </div>
               </div>
             </div>
           `;
 
-          marker.bindPopup(popupContent);
+          marker.bindPopup(popupContent, {
+            className: 'custom-leaflet-popup'
+          });
           marker.bindTooltip(`Van ${van.van_id} | Stop ${seq + 1}: ${stopName}`, {
             direction: 'top',
             offset: [0, -6],
+            className: 'custom-leaflet-tooltip'
           });
 
           marker.addTo(layerGroup);
         });
 
-        // 2. Fetch OSRM real road coordinates
+        // 2. Fetch OSRM real road coordinates with timeout safeguard
         if (van.stops.length > 1) {
           const coordsString = van.stops.map((s) => `${s.lon},${s.lat}`).join(';');
           const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
 
           try {
-            const res = await fetch(osrmUrl);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout safeguard
+            const res = await fetch(osrmUrl, { signal: controller.signal });
+            clearTimeout(timeoutId);
             const data = await res.json();
 
             if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
@@ -146,19 +162,23 @@ export default function MapComponent({ routes, reachRadiusKm, activeVanFilter, s
               throw new Error('OSRM route not found');
             }
           } catch (err) {
-            console.warn(`OSRM failed for Van ${van.van_id}. Using fallback Euclidean line:`, err);
+            // Immediate graceful fallback to dotted direct route lines
             L.polyline(rawLatLngs, {
               color: color,
-              weight: 2,
+              weight: 2.5,
               opacity: 0.85,
-              dashArray: '5, 5',
+              dashArray: '6, 6',
             }).addTo(layerGroup);
           }
         }
       })
     ).then(() => {
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [60, 60], maxZoom: 12 });
+      if (mapInstanceRef.current && mapInstanceRef.current.getContainer() && bounds.isValid()) {
+        try {
+          mapInstanceRef.current.fitBounds(bounds, { padding: [60, 60], maxZoom: 12 });
+        } catch {
+          // Ignore transient map container resize during rapid re-renders
+        }
       }
     });
   }, [routes, reachRadiusKm, activeVanFilter]);
@@ -240,20 +260,24 @@ export default function MapComponent({ routes, reachRadiusKm, activeVanFilter, s
             >
               All Vans
             </button>
-            {routes.map((v, i) => (
-              <button
-                key={v.van_id}
-                className={`filter-btn ${activeVanFilter === v.van_id ? 'active' : ''}`}
-                style={{
-                  borderColor: VAN_COLORS[i % VAN_COLORS.length],
-                  color: activeVanFilter === v.van_id ? '#000' : VAN_COLORS[i % VAN_COLORS.length],
-                  backgroundColor: activeVanFilter === v.van_id ? VAN_COLORS[i % VAN_COLORS.length] : 'transparent',
-                }}
-                onClick={() => setActiveVanFilter(activeVanFilter === v.van_id ? null : v.van_id)}
-              >
-                Van {v.van_id}
-              </button>
-            ))}
+            {routes.map((v) => {
+              const vanColor = VAN_COLORS[(v.van_id - 1) % VAN_COLORS.length];
+              const isActive = activeVanFilter === v.van_id;
+              return (
+                <button
+                  key={v.van_id}
+                  className={`filter-btn ${isActive ? 'active' : ''}`}
+                  style={{
+                    borderColor: vanColor,
+                    color: isActive ? '#000' : vanColor,
+                    backgroundColor: isActive ? vanColor : 'transparent',
+                  }}
+                  onClick={() => setActiveVanFilter(isActive ? null : v.van_id)}
+                >
+                  Van {v.van_id}
+                </button>
+              );
+            })}
           </div>
         )}
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, Search, Copy, Check, FileDown, Route, AlertCircle } from 'lucide-react';
 
-const VAN_PALETTE = ['#00f2fe', '#f43f5e', '#10b981', '#f59e0b', '#a855f7'];
+const VAN_PALETTE = ['#0284c7', '#0d9488', '#d97706', '#7c3aed', '#e11d48'];
 
 export default function WeeklySchedulePanel({ routes }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -111,7 +111,7 @@ export default function WeeklySchedulePanel({ routes }) {
           </thead>
           <tbody>
             {filteredRoutes.map((van) => {
-              const color = VAN_PALETTE[van.van_id % VAN_PALETTE.length];
+              const color = VAN_PALETTE[(van.van_id - 1) % VAN_PALETTE.length];
               return (
                 <tr key={van.van_id}>
                   <td>

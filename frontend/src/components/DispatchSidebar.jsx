@@ -13,7 +13,7 @@ import {
   Sparkles 
 } from 'lucide-react';
 
-const VAN_PALETTE = ['#00f2fe', '#f43f5e', '#10b981', '#f59e0b', '#a855f7'];
+const VAN_PALETTE = ['#0284c7', '#0d9488', '#d97706', '#7c3aed', '#e11d48'];
 
 export default function DispatchSidebar({
   timeLimit,
@@ -22,6 +22,8 @@ export default function DispatchSidebar({
   setVanCount,
   stopsPerVan,
   setStopsPerVan,
+  targetPopulation,
+  setTargetPopulation,
   onDeploy,
   onSavePlan,
   isOptimizing,
@@ -31,10 +33,13 @@ export default function DispatchSidebar({
 }) {
   const reachKm = ((timeLimit / 60) * 25 / 1.4).toFixed(1);
 
-  const applyPreset = (presetTime, presetVans, presetStops) => {
+  const applyPreset = (presetTime, presetVans, presetStops, presetPop = null) => {
     setTimeLimit(presetTime);
     setVanCount(presetVans);
     setStopsPerVan(presetStops);
+    if (presetPop !== null) {
+      setTargetPopulation(presetPop);
+    }
   };
 
   return (
@@ -48,17 +53,63 @@ export default function DispatchSidebar({
       <div className="preset-row">
         <button 
           className="preset-btn"
-          onClick={() => applyPreset(60, 3, 5)}
+          onClick={() => applyPreset(60, 3, 5, '')}
         >
           <Sparkles size={12} />
           <span>Standard (3V/60m)</span>
         </button>
         <button 
           className="preset-btn"
-          onClick={() => applyPreset(90, 5, 6)}
+          onClick={() => applyPreset(90, 5, 6, 800000)}
         >
-          <span>Max Surge (5V/90m)</span>
+          <span>Goal: 800k Reach</span>
         </button>
+      </div>
+
+      {/* Target Population Optimization Goal */}
+      <div className="control-card">
+        <div className="control-label-row">
+          <label className="control-label">
+            <Compass size={14} />
+            <span>Target Population to Reach</span>
+          </label>
+          <span className="control-badge cyan">
+            {targetPopulation ? `${Number(targetPopulation).toLocaleString()} People` : 'Max Capacity'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
+          <input
+            type="number"
+            placeholder="e.g. 500000 (Optional Goal)"
+            value={targetPopulation}
+            onChange={(e) => setTargetPopulation(e.target.value)}
+            className="custom-input"
+            style={{ width: '100%', fontSize: '0.8rem', padding: '6px 10px' }}
+          />
+          {targetPopulation && (
+            <button
+              onClick={() => setTargetPopulation('')}
+              className="preset-btn"
+              style={{ padding: '4px 8px', fontSize: '0.65rem' }}
+              title="Clear Target"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <div className="preset-row" style={{ marginTop: '6px', gap: '4px' }}>
+          {[250000, 500000, 800000].map((pop) => (
+            <button
+              key={pop}
+              className={`preset-btn ${targetPopulation == pop ? 'active' : ''}`}
+              style={{ fontSize: '0.65rem', padding: '3px 6px' }}
+              onClick={() => setTargetPopulation(pop)}
+            >
+              {(pop / 1000).toFixed(0)}k
+            </button>
+          ))}
+        </div>
+        <div className="sub-helper">Vans will dynamically route to fulfill this population quota.</div>
       </div>
 
       {/* Travel Time Constraint */}

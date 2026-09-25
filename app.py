@@ -111,10 +111,19 @@ def optimize():
     if global_villages_df is None or global_villages_df.empty:
         return jsonify({"error": "System not initialized or database empty"}), 500
         
-    data = request.json
+    data = request.json or {}
     van_count = int(data.get('van_count', 3))
     stops_per_van = int(data.get('stops_per_van', 5))
     time_limit_min = int(data.get('time_limit', 60))
+    target_population = data.get('target_population')
+    if target_population not in (None, '', 0, '0'):
+        try:
+            target_population = int(target_population)
+        except (ValueError, TypeError):
+            target_population = None
+    else:
+        target_population = None
+
     speed_kmh = 25
     
     # Pass a copy() so the optimization loop never mutates the global dataset
@@ -123,7 +132,8 @@ def optimize():
         van_count=van_count, 
         stops_per_van=stops_per_van, 
         time_limit_min=time_limit_min,
-        speed_kmh=speed_kmh
+        speed_kmh=speed_kmh,
+        target_population=target_population
     )
     
     return jsonify(result)

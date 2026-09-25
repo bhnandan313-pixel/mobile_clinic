@@ -41,13 +41,33 @@ export default function ImpactHUD({ impact, vanCount, stopsPerVan }) {
         <div className="hud-header">
           <Users2 size={15} className="hud-icon emerald" />
           <span className="hud-label">POPULATION SERVED</span>
+          {impact?.target_population && (
+            <span 
+              className={`hud-badge ${impact.target_met ? 'emerald' : 'amber'}`}
+              style={{
+                background: impact.target_met ? 'rgba(16, 185, 129, 0.15)' : 'rgba(217, 119, 6, 0.15)',
+                color: impact.target_met ? '#10b981' : '#f59e0b',
+                border: `1px solid ${impact.target_met ? 'rgba(16, 185, 129, 0.3)' : 'rgba(217, 119, 6, 0.3)'}`,
+                fontSize: '0.62rem',
+                padding: '1px 6px',
+                borderRadius: '4px',
+                fontWeight: 700
+              }}
+            >
+              {impact.target_met ? 'GOAL MET' : 'CAPACITY REACHED'}
+            </span>
+          )}
         </div>
         <div className="hud-body">
           <span className="hud-value emerald">
             {population !== null ? population.toLocaleString() : '--'}
           </span>
         </div>
-        <span className="hud-sub">Newly Reached Individuals</span>
+        <span className="hud-sub">
+          {impact?.target_population 
+            ? `Goal: ${impact.target_population.toLocaleString()} individuals` 
+            : 'Newly Reached Individuals'}
+        </span>
       </div>
 
       {coverage && (
